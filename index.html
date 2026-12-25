@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LuminaGrid — Street Light Fault Reporting System</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Top Civic Info Bar -->
+  <div class="civic-strip">
+    <div class="civic-strip-inner">
+      <div class="civic-strip-left">
+        <span>Smart Civic Infrastructure Initiative • Bengaluru Urban Ward Pilot</span>
+        <span style="opacity:0.4;">|</span>
+        <span>24×7 Street Lighting Helpline: <strong>1912 / 1533</strong></span>
+      </div>
+      <div class="civic-pill" id="storage-mode-pill">
+        <span class="dot-local"></span> Initializing Registry...
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Navigation Bar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand" data-view="home">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>LuminaGrid</h1>
+          <span>Street Light Fault Reporting System</span>
+        </div>
+      </div>
+
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation">☰ Menu</button>
+
+      <nav class="nav-links" id="nav-links">
+        <button class="nav-btn active" data-view="home">Home</button>
+        <button class="nav-btn" data-view="track">Track Status</button>
+        <button class="nav-btn" data-view="admin">Admin Portal</button>
+        <button class="nav-btn" data-view="about">Architecture & Team</button>
+        <button class="nav-btn nav-btn-cta" data-view="report">+ Report a Fault</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ================================================================
+         VIEW 1: HOME & LIVE CIVIC DASHBOARD
+         ================================================================ -->
+    <section id="view-home" class="view-section active">
+      <div class="hero">
+        <div class="hero-inner">
+          <div>
+            <div class="hero-badge">⚡ Community Project • Dept. of CSBS, Dr. AIT</div>
+            <h2>Smarter Reporting for <span>Safer, Brighter</span> Streets.</h2>
+            <p>
+              Spot a dark, flickering, or damaged street light? Report its exact pole ID, GPS location, and photo in under 30 seconds — directly routed to the ward electrical maintenance squad with real-time tracking.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" data-view="report">Report Street Light Fault</button>
+              <button class="btn btn-outline-light btn-lg" data-view="admin">Open Authority Dashboard</button>
+            </div>
+            <form class="hero-quick-track" id="hero-track-form">
+              <input type="text" id="hero-track-input" placeholder="Quick track by ID (e.g., SL-2026-1001) or Pole ID..." />
+              <button type="submit" class="btn btn-primary btn-sm">Track</button>
+            </form>
+          </div>
+
+          <div class="hero-stats-grid">
+            <div class="hero-stat-card blue">
+              <div class="hero-stat-label">Total Logged Reports</div>
+              <div class="hero-stat-value" id="hero-stat-total">0</div>
+              <div class="hero-stat-sub">Across 4 Bengaluru Wards</div>
+            </div>
+            <div class="hero-stat-card amber">
+              <div class="hero-stat-label">Active / Open Faults</div>
+              <div class="hero-stat-value" id="hero-stat-active">0</div>
+              <div class="hero-stat-sub">Monitored by Control Room</div>
+            </div>
+            <div class="hero-stat-card green">
+              <div class="hero-stat-label">Lights Restored</div>
+              <div class="hero-stat-value" id="hero-stat-resolved">0</div>
+              <div class="hero-stat-sub">Verified with post-repair photos</div>
+            </div>
+            <div class="hero-stat-card red">
+              <div class="hero-stat-label">Critical Hazards</div>
+              <div class="hero-stat-value" id="hero-stat-critical">0</div>
+              <div class="hero-stat-sub">4-hour rapid dispatch SLA</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <!-- Interactive GIS Map Preview -->
+        <div class="card" style="margin-bottom:28px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🗺️ Live Ward Streetlight Status Map (Mallathahalli — Nagarbhavi Zone)</div>
+              <div class="card-subtitle">Click any glowing red/amber marker to inspect complaint progress, or click a blue pole to report a new outage.</div>
+            </div>
+            <button class="btn btn-outline btn-sm" data-view="report">Pin New Fault on Map →</button>
+          </div>
+          <div class="map-shell" style="border:none;border-radius:0;">
+            <div class="map-toolbar">
+              <span><strong>GIS Sector:</strong> Ward 128, 129, 130, 131 (Dr. AIT / Nagarbhavi / ORR)</span>
+              <div class="map-legend">
+                <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> Pending</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6;"></span> Assigned</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> In Progress</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span> Resolved</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#38bdf8;"></span> Operational Pole</span>
+              </div>
+            </div>
+            <div class="map-canvas-wrap" id="home-map-canvas"></div>
+          </div>
+        </div>
+
+        <!-- Proposed Methodology (6-Step Flow) -->
+        <div class="section-header">
+          <div>
+            <h3>How the System Works</h3>
+            <p>End-to-end transparent workflow connecting citizens directly with electrical maintenance teams.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" data-view="about">View Full System Architecture</button>
+        </div>
+
+        <div class="steps-grid" style="margin-bottom:34px;">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h4>Identify Fault</h4>
+            <p>Citizen notices a dark, flickering, or damaged street light pole.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h4>Pin Location</h4>
+            <p>Selects the exact pole on the GIS map or locks GPS coordinates.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h4>Upload Photo</h4>
+            <p>Attaches clear photo evidence for quick remote diagnosis.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <h4>Auto-Priority</h4>
+            <p>System flags electrical hazards and issues a live Tracking ID.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">5</div>
+            <h4>Squad Dispatch</h4>
+            <p>Admin verifies and assigns the nearest electrical maintenance unit.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">6</div>
+            <h4>Verified Fix</h4>
+            <p>Crew uploads repair proof; citizen tracks & rates completion.</p>
+          </div>
+        </div>
+
+        <!-- Recent Community Reports -->
+        <div class="section-header">
+          <div>
+            <h3>Recent Community Fault Reports</h3>
+            <p>Citizens can confirm active outages (+1) to help authorities prioritize dark stretches.</p>
+          </div>
+          <button class="btn btn-dark btn-sm" data-view="track">View All Reports →</button>
+        </div>
+
+        <div class="grid-3" id="home-recent-list"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: CITIZEN FAULT REPORTING PORTAL
+         ================================================================ -->
+    <section id="view-report" class="view-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h3>Register a Street Light Fault</h3>
+            <p>Click a pole on the interactive ward map or use GPS detection, attach a photo, and submit for immediate action.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-blue btn-sm" id="btn-detect-gps">📍 Detect My GPS Location</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-sample-pole">⚡ Pick Sample Pole (Demo)</button>
+          </div>
+        </div>
+
+        <div id="duplicate-alert" class="alert-banner alert-warning" style="display:none;"></div>
+
+        <div class="report-layout">
+          <!-- Left: Interactive GIS Map Picker -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Step 1: Select Faulty Pole or Drop GPS Pin</div>
+                <div class="card-subtitle">Click any numbered street pole to auto-fill its Pole ID, Ward, and Coordinates.</div>
+              </div>
+            </div>
+            <div class="map-shell" style="border:none;border-radius:0;">
+              <div class="map-canvas-wrap" id="report-map-canvas"></div>
+              <div class="map-tooltip">
+                <span id="report-map-hint">Click any pole on the map or click a road to drop a custom GPS pin.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Structured Complaint Form -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Step 2: Enter Fault Details & Evidence</div>
+                <div class="card-subtitle">Fields marked with * are required for squad dispatch.</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="report-form">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="rep-pole">Street Light Pole ID <span class="req">*</span></label>
+                    <input type="text" id="rep-pole" class="form-control" placeholder="e.g., BLR-W129-P014" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rep-ward">Municipal Ward <span class="req">*</span></label>
+                    <select id="rep-ward" class="form-control" required>
+                      <option value="Ward 129 - Jnana Bharathi">Ward 129 - Jnana Bharathi</option>
+                      <option value="Ward 128 - Nagarbhavi">Ward 128 - Nagarbhavi</option>
+                      <option value="Ward 130 - Ullalu">Ward 130 - Ullalu</option>
+                      <option value="Ward 131 - Nayandahalli">Ward 131 - Nayandahalli</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group full">
+                    <label class="form-label" for="rep-road">Road / Street Name <span class="req">*</span></label>
+                    <input type="text" id="rep-road" class="form-control" placeholder="e.g., Dr. AIT Main Road, Mallathahalli" required />
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="rep-landmark">Nearby Landmark</label>
+                    <input type="text" id="rep-landmark" class="form-control" placeholder="e.g., Opposite bus stop / gate" />
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label">GPS Coordinates (Auto-filled)</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                      <input type="text" id="rep-lat" class="form-control" placeholder="Lat (12.961)" readonly />
+                      <input type="text" id="rep-lng" class="form-control" placeholder="Lng (77.506)" readonly />
+                    </div>
+                  </div>
+
+                  <div class="form-group full">
+                    <label class="form-label" for="rep-fault">Fault Category <span class="req">*</span></label>
+                    <select id="rep-fault" class="form-control" required>
+                      <option value="Complete Light Outage">Complete Light Outage</option>
+                      <option value="Flickering / Dim LED">Flickering / Dim LED</option>
+                      <option value="Exposed Wiring / Short Circuit">Exposed Wiring / Short Circuit (Safety Hazard)</option>
+                      <option value="Damaged / Tilted Pole">Damaged / Tilted Pole (Safety Hazard)</option>
+                      <option value="Broken Fixture / Glass Cover">Broken Fixture / Glass Cover</option>
+                      <option value="Light Stays On During Daytime">Light Stays On During Daytime</option>
+                    </select>
+                    <div id="rep-priority-hint" class="form-hint" style="margin-top:4px;">
+                      Auto-assessed severity: <span class="badge priority-high">HIGH</span>
+                    </div>
+                  </div>
+
+                  <div class="form-group full">
+                    <label class="form-label" for="rep-desc">Problem Description <span class="req">*</span></label>
+                    <textarea id="rep-desc" class="form-control" placeholder="Briefly describe how long the light has been faulty and any safety risks for pedestrians/vehicles..." required></textarea>
+                  </div>
+
+                  <!-- Photo Upload + Demo Photo Samples -->
+                  <div class="form-group full">
+                    <label class="form-label">Photograph Evidence (Camera / File Upload)</label>
+                    <div class="photo-dropzone">
+                      <input type="file" id="rep-photo-input" accept="image/*" capture="environment" style="font-size:0.84rem;" />
+                      <div class="form-hint" style="margin-top:6px;">Or attach an instant realistic demo photo for presentation:</div>
+                      <div class="photo-sample-btns">
+                        <button type="button" class="btn btn-outline btn-sm" data-sample-photo="Complete Light Outage">🌑 Dark Outage</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-sample-photo="Flickering / Dim LED">⚡ Flickering LED</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-sample-photo="Exposed Wiring / Short Circuit">⚠️ Exposed Wire</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-sample-photo="Damaged / Tilted Pole">🚧 Tilted Pole</button>
+                      </div>
+                    </div>
+                    <div class="photo-preview-box" id="rep-photo-preview" style="display:none;">
+                      <img src="" alt="Preview" />
+                      <button type="button" id="btn-clear-photo" class="btn btn-danger btn-sm" style="position:absolute;top:8px;right:8px;">Remove</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="rep-name">Citizen Full Name <span class="req">*</span></label>
+                    <input type="text" id="rep-name" class="form-control" placeholder="e.g., Vishal Kumar" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rep-phone">Mobile Number (for Updates) <span class="req">*</span></label>
+                    <input type="tel" id="rep-phone" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" required />
+                  </div>
+                </div>
+
+                <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
+                  <button type="reset" class="btn btn-outline">Clear Form</button>
+                  <button type="submit" class="btn btn-primary btn-lg">Submit Fault Report →</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 3: TRACK COMPLAINT & PUBLIC TRANSPARENCY BOARD
+         ================================================================ -->
+    <section id="view-track" class="view-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h3>Track Complaint Progress</h3>
+            <p>Search by Tracking ID, Pole ID, or Mobile Number to view live status, maintenance crew assignment, and repair photos.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="track-search-input" class="form-control" style="flex:1;min-width:240px;" placeholder="Enter Tracking ID (e.g., SL-2026-1001), Pole ID, Street Name, or Mobile..." />
+            <select id="feed-status-filter" class="form-control" style="width:auto;min-width:165px;">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <button type="button" class="btn btn-blue" id="track-search-btn">Search Registry</button>
+          </div>
+        </div>
+
+        <!-- Detailed Tracker Card -->
+        <div class="card" id="track-detail-card" style="margin-bottom:28px;"></div>
+
+        <!-- Public Transparency Feed -->
+        <div class="section-header">
+          <div>
+            <h3>Neighborhood Transparency Board</h3>
+            <p>Click "Inspect" on any complaint below to view its timeline and evidence.</p>
+          </div>
+        </div>
+        <div class="grid-3" id="public-feed-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 4: MUNICIPAL AUTHORITY & MAINTENANCE COMMAND CENTER
+         ================================================================ -->
+    <section id="view-admin" class="view-section">
+      <div class="container">
+        <!-- Admin Login Gate -->
+        <div id="admin-login-box" class="login-shell">
+          <div class="card">
+            <div class="card-header" style="background:var(--bg-dark);color:#fff;">
+              <div>
+                <div class="card-title" style="color:#fff;">🔐 Municipal Control Room Login</div>
+                <div class="card-subtitle" style="color:#94a3b8;">Authorized Electrical Maintenance Personnel Only</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="admin-login-form" style="display:grid;gap:14px;">
+                <div class="form-group">
+                  <label class="form-label" for="adm-user">Officer Email / ID</label>
+                  <input type="text" id="adm-user" class="form-control" value="admin@luminagrid.gov.in" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="adm-pass">Password</label>
+                  <input type="password" id="adm-pass" class="form-control" value="admin123" required />
+                </div>
+                <button type="submit" class="btn btn-dark btn-lg" style="width:100%;">Sign In to Command Center</button>
+                <div style="text-align:center;color:#94a3b8;font-size:0.8rem;">— or for quick review demo —</div>
+                <button type="button" id="btn-demo-admin" class="btn btn-primary" style="width:100%;">⚡ One-Click Demo Admin Access</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authenticated Admin Dashboard -->
+        <div id="admin-dashboard" style="display:none;">
+          <div class="section-header">
+            <div>
+              <h3>Municipal Lighting Command Center</h3>
+              <p>Monitor live ward outages, dispatch maintenance squads, update repair status, and export official reports.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" id="btn-export-csv">📥 Export CSV Report</button>
+              <button class="btn btn-outline btn-sm" id="btn-reset-demo">↺ Reset Demo Data</button>
+              <button class="btn btn-danger btn-sm" id="btn-admin-logout">Sign Out</button>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="grid-4" style="margin-bottom:22px;">
+            <div class="kpi-card">
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:#64748b;text-transform:uppercase;">Active Open Faults</div>
+                <div class="kpi-value" id="adm-kpi-open" style="color:#d97706;">0</div>
+              </div>
+              <div class="kpi-icon" style="background:#fef3c7;color:#d97706;">⚡</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:#64748b;text-transform:uppercase;">Critical Safety Hazards</div>
+                <div class="kpi-value" id="adm-kpi-critical" style="color:#dc2626;">0</div>
+              </div>
+              <div class="kpi-icon" style="background:#fee2e2;color:#dc2626;">⚠️</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:#64748b;text-transform:uppercase;">Resolved Complaints</div>
+                <div class="kpi-value" id="adm-kpi-resolved" style="color:#059669;">0</div>
+              </div>
+              <div class="kpi-icon" style="background:#d1fae5;color:#059669;">✓</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:#64748b;text-transform:uppercase;">Citizen Satisfaction</div>
+                <div class="kpi-value" id="adm-kpi-rating" style="color:#2563eb;">4.8 ★</div>
+              </div>
+              <div class="kpi-icon" style="background:#dbeafe;color:#2563eb;">★</div>
+            </div>
+          </div>
+
+          <!-- Analytics Charts Row -->
+          <div class="grid-2" style="margin-bottom:22px;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Complaint Status Breakdown</div>
+              </div>
+              <div class="card-body chart-box">
+                <canvas id="chart-status"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Fault Distribution by Category</div>
+              </div>
+              <div class="card-body chart-box">
+                <canvas id="chart-faults"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Admin GIS Map -->
+          <div class="card" style="margin-bottom:22px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Live GIS Fault Dispatch Map</div>
+                <div class="card-subtitle">Click any complaint pin directly on the map to assign a squad or update its status.</div>
+              </div>
+            </div>
+            <div class="map-shell" style="border:none;border-radius:0;">
+              <div class="map-canvas-wrap" id="admin-map-canvas" style="min-height:280px;"></div>
+            </div>
+          </div>
+
+          <!-- Complaints Registry Table -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Complaint Management Registry</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="adm-search" class="form-control" style="width:210px;padding:7px 10px;" placeholder="Search ID, Pole, Road..." />
+                <select id="adm-filter-status" class="form-control" style="width:auto;padding:7px 10px;">
+                  <option value="All">All Statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Assigned">Assigned</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                </select>
+                <select id="adm-filter-ward" class="form-control" style="width:auto;padding:7px 10px;">
+                  <option value="All">All Wards</option>
+                  <option value="Ward 129 - Jnana Bharathi">Ward 129 - Jnana Bharathi</option>
+                  <option value="Ward 128 - Nagarbhavi">Ward 128 - Nagarbhavi</option>
+                  <option value="Ward 130 - Ullalu">Ward 130 - Ullalu</option>
+                  <option value="Ward 131 - Nayandahalli">Ward 131 - Nayandahalli</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tracking ID</th>
+                    <th>Pole & Location</th>
+                    <th>Fault Type</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assigned Squad</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 5: SYSTEM ARCHITECTURE, FUTURE SCOPE & TEAM CREDITS
+         ================================================================ -->
+    <section id="view-about" class="view-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h3>System Architecture & Project Documentation</h3>
+            <p>Community Project Review — Department of Computer Science & Business Systems (CSBS), Dr. Ambedkar Institute of Technology.</p>
+          </div>
+        </div>
+
+        <!-- System Flow Diagram (Slide 7) -->
+        <div class="card" style="margin-bottom:22px;">
+          <div class="card-header">
+            <div class="card-title">System Working Process / Architecture Flow</div>
+          </div>
+          <div class="card-body">
+            <div class="arch-flow">
+              <div class="arch-node amber">
+                <div style="font-size:1.4rem;margin-bottom:4px;">👤</div>
+                <strong>1. Citizen</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">Identifies faulty street light & captures photo</div>
+              </div>
+              <div class="arch-arrow">→</div>
+              <div class="arch-node">
+                <div style="font-size:1.4rem;margin-bottom:4px;">💻</div>
+                <strong>2. Web Portal</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">HTML5/CSS3/JS GIS map, GPS lock & duplicate check</div>
+              </div>
+              <div class="arch-arrow">→</div>
+              <div class="arch-node purple">
+                <div style="font-size:1.4rem;margin-bottom:4px;">🗄️</div>
+                <strong>3. Database</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">SQLite3 REST API (or LocalStorage offline mode)</div>
+              </div>
+              <div class="arch-arrow">→</div>
+              <div class="arch-node">
+                <div style="font-size:1.4rem;margin-bottom:4px;">🏛️</div>
+                <strong>4. Admin Console</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">Verifies fault, prioritizes & assigns squad</div>
+              </div>
+              <div class="arch-arrow">→</div>
+              <div class="arch-node amber">
+                <div style="font-size:1.4rem;margin-bottom:4px;">🔧</div>
+                <strong>5. Maintenance Team</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">Repairs light & uploads proof photo</div>
+              </div>
+              <div class="arch-arrow">→</div>
+              <div class="arch-node green">
+                <div style="font-size:1.4rem;margin-bottom:4px;">✅</div>
+                <strong>6. Live Update</strong>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">Citizen tracks status & rates repair quality</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tech Stack & Future Enhancements -->
+        <div class="grid-2" style="margin-bottom:22px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Technologies Implemented in This Working Prototype</div>
+            </div>
+            <div class="card-body" style="display:grid;gap:10px;font-size:0.88rem;">
+              <div><strong>• HTML5 & Semantic UI:</strong> Multi-view Citizen Portal, Tracker, and Admin Command Center.</div>
+              <div><strong>• CSS3 Design System:</strong> Responsive civic-tech layout with zero external CDN failures (100% offline-ready).</div>
+              <div><strong>• Vanilla JavaScript (ES6+):</strong> Real-time state sync, duplicate pole detection, CSV report export, printable work orders.</div>
+              <div><strong>• Interactive SVG GIS Map & Geolocation API:</strong> Click-to-snap Bengaluru ward street poles + real GPS detection.</div>
+              <div><strong>• HTML5 Canvas Engine:</strong> Client-side photo compression, field evidence generator, and native analytics charts.</div>
+              <div><strong>• Python 3 + SQLite3 (`server.py`):</strong> Optional zero-dependency REST API backend & relational database.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Future Enhancements (Smart City Roadmap)</div>
+            </div>
+            <div class="card-body" style="display:grid;gap:10px;font-size:0.88rem;">
+              <div><strong>1. Automated GPS & QR Pole Scanning:</strong> Scan a QR sticker on any pole to open its pre-filled report page.</div>
+              <div><strong>2. AI Computer Vision:</strong> Automatically classify bulb outage, broken glass, or leaning poles from uploaded photos.</div>
+              <div><strong>3. IoT LDR & Current Sensors:</strong> Auto-detect street light electrical failures without waiting for manual reports.</div>
+              <div><strong>4. SMS / WhatsApp Alerts:</strong> Push real-time status notifications to citizens at each maintenance milestone.</div>
+              <div><strong>5. Native Mobile App & SLA Escalation:</strong> Auto-escalate overdue complaints to senior ward engineers.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Team & College Credits (Slide 1) -->
+        <div class="card">
+          <div class="card-header" style="background:var(--bg-dark);color:#fff;">
+            <div>
+              <div class="card-title" style="color:#fbbf24;">Dr. Ambedkar Institute of Technology, Bengaluru</div>
+              <div class="card-subtitle" style="color:#cbd5e1;">Department of Computer Science & Business Systems (CSBS) — Community Project</div>
+            </div>
+            <span class="badge" style="background:rgba(251,191,36,0.2);color:#fbbf24;">Academic Review Prototype</span>
+          </div>
+          <div class="card-body">
+            <div class="grid-4" style="margin-bottom:16px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-weight:800;font-size:1rem;">VISHAL</div>
+                <div style="font-size:0.78rem;color:#64748b;">CSBS • Project Team</div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-weight:800;font-size:1rem;">SHRIKANT</div>
+                <div style="font-size:0.78rem;color:#64748b;">CSBS • Project Team</div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-weight:800;font-size:1rem;">SAISHIVARAJU M.</div>
+                <div style="font-size:0.78rem;color:#64748b;">CSBS • Project Team</div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center;">
+                <div style="font-weight:800;font-size:1rem;">LOKESH</div>
+                <div style="font-size:0.78rem;color:#64748b;">CSBS • Project Team</div>
+              </div>
+            </div>
+            <div style="text-align:center;padding:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:0.92rem;">
+              Under the Esteemed Guidance of <strong>Prof. Sahana R.</strong> • Department of CSBS, Dr. AIT
+              <div style="font-style:italic;color:#92400e;margin-top:4px;">"A small report today can make our streets brighter tomorrow!"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong>LuminaGrid — Street Light Fault Reporting System</strong><br />
+        Community Project • Dept. of CSBS, Dr. Ambedkar Institute of Technology, Bengaluru
+      </div>
+      <div>
+        Team: <strong>Vishal, Shrikant, Saishivaraju M., Lokesh</strong> • Guide: <strong>Sahana R.</strong>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================================================================
+       MODAL 1: COMPLAINT SUBMISSION RECEIPT
+       ================================================================ -->
+  <div class="modal-backdrop" id="receipt-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="card-title">Official Acknowledgment Receipt</div>
+        <button class="modal-close" onclick="window.AppActions.closeModal('receipt-modal')">×</button>
+      </div>
+      <div class="modal-body" id="receipt-content"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="window.print()">🖨 Print Receipt</button>
+        <button class="btn btn-primary" id="receipt-track-btn">Track This Complaint Live →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 2: ADMIN MANAGE COMPLAINT MODAL
+       ================================================================ -->
+  <div class="modal-backdrop" id="admin-edit-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="card-title" id="adm-edit-title">Manage Complaint</div>
+        <button class="modal-close" onclick="window.AppActions.closeModal('admin-edit-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="adm-edit-summary"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="adm-edit-status">Complaint Status</label>
+            <select id="adm-edit-status" class="form-control">
+              <option value="Pending">Pending</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adm-edit-priority">Priority Level</label>
+            <select id="adm-edit-priority" class="form-control">
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="adm-edit-squad">Assign Maintenance Squad</label>
+            <select id="adm-edit-squad" class="form-control"></select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="adm-edit-note">Official Officer / Technician Remarks (Logged to Public Timeline)</label>
+            <textarea id="adm-edit-note" class="form-control" placeholder="e.g., Replaced burnt 90W LED driver and tested illumination..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Post-Repair Proof Photo (Optional — shown when Resolved)</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="file" id="adm-repair-photo-input" accept="image/*" style="font-size:0.82rem;" />
+              <button type="button" class="btn btn-outline btn-sm" id="btn-gen-repair-photo">✨ Attach Sample Repaired Photo</button>
+            </div>
+            <div class="photo-preview-box" id="adm-repair-preview" style="display:none;">
+              <img src="" alt="Repaired proof" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="btn btn-danger btn-sm" id="btn-adm-delete">Delete Record</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="window.AppActions.closeModal('admin-edit-modal')">Cancel</button>
+          <button class="btn btn-primary" id="btn-adm-save">Save & Update Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/map-engine.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
